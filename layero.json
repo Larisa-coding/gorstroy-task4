@@ -1,0 +1,5 @@
+{
+  "$schema": "https://layero.ru/schema/layero-v2.json",
+  "runtime": "python_web",
+  "startCommand": "python app.py"
+}

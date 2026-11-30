@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>DiskGuard — мониторинг дискового пространства</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body
+  data-default-path="{{ default_scan_path }}"
+  data-warning="{{ warning_percent }}"
+  data-critical="{{ critical_percent }}"
+>
+  <a class="sr-only" href="#content">К содержанию</a>
+  <div class="page">
+    <header class="topbar">
+      <div class="brand">
+        <span class="logo" aria-hidden="true">
+          <svg viewBox="0 0 48 48" class="logo-svg">
+            <rect x="4" y="4" width="40" height="40" rx="12"></rect>
+            <circle cx="24" cy="24" r="10"></circle>
+            <circle cx="24" cy="24" r="4"></circle>
+          </svg>
+        </span>
+        <div class="brand-text">
+          <p class="product">DiskGuard</p>
+          <p class="subtitle">Мониторинг и диагностика дискового пространства</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <p class="company">Горстрой · локальный модуль</p>
+        <label class="switch" for="demo-toggle">
+          <input id="demo-toggle" type="checkbox" aria-describedby="demo-hint" aria-pressed="false">
+          <span class="switch-track" aria-hidden="true"></span>
+          <span class="switch-text">Демонстрационные данные</span>
+        </label>
+        <p id="demo-hint" class="hint">Меняет только цифры на экране. Диск и история реальных проверок не подменяются.</p>
+      </div>
+    </header>
+
+    <div id="alerts" class="alerts" aria-live="polite"></div>
+
+    <main id="content">
+      <section class="panel" aria-labelledby="state-title">
+        <div class="panel-head">
+          <div>
+            <h1 id="state-title">Состояние дисковой системы</h1>
+            <p class="hint">Сводка читается с сервера. Открытие страницы историю не записывает.</p>
+          </div>
+          <div class="head-actions">
+            <span id="demo-pill" class="pill is-demo" hidden>Демонстрационные данные</span>
+            <button type="button" id="check-btn" class="btn btn-primary">Проверить сейчас</button>
+          </div>
+        </div>
+        <div class="hero">
+          <div id="summary-cards" class="cards" aria-live="polite"></div>
+          <div id="gauge" class="gauge-card"></div>
+        </div>
+        <p id="legend" class="legend">Зелёный — ниже 80%, оранжевый — 80–90%, красный — выше 90%.</p>
+      </section>
+
+      <section class="panel" aria-labelledby="parts-title">
+        <h2 id="parts-title">Разделы</h2>
+        <div class="table-wrap">
+          <table class="data">
+            <caption class="sr-only">Точки монтирования и заполнение</caption>
+            <thead>
+              <tr>
+                <th scope="col">Имя</th>
+                <th scope="col">Точка монтирования</th>
+                <th scope="col">Общий объём</th>
+                <th scope="col">Использовано</th>
+                <th scope="col">Свободно</th>
+                <th scope="col">Заполнение</th>
+              </tr>
+            </thead>
+            <tbody id="partitions-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="scan-title">
+        <h2 id="scan-title">Поиск файлов, занимающих место</h2>
+        <p class="hint">Ищется только выбранный каталог, не весь диск. Содержимое файлов не читается: размер берётся из stat. Глубина и число просмотренных файлов ограничены. Корень файловой системы и каталоги /proc, /sys, /dev отклоняются.</p>
+        <form id="scan-form" class="scan-form">
+          <div class="field">
+            <label for="scan-path">Каталог</label>
+            <input id="scan-path" name="path" type="text" spellcheck="false" autocomplete="off" required aria-describedby="scan-hint">
+          </div>
+          <div class="field field-narrow">
+            <label for="scan-depth">Глубина</label>
+            <input id="scan-depth" name="max_depth" type="number" min="0" max="12" value="6" inputmode="numeric">
+          </div>
+          <button type="submit" id="scan-btn" class="btn btn-primary">Найти крупные файлы</button>
+        </form>
+        <p id="scan-hint" class="hint">По умолчанию предложен домашний каталог или /tmp, не корень диска. В таблице — до 20 самых больших файлов.</p>
+        <p id="scan-message" class="hint" role="status"></p>
+        <div class="table-wrap">
+          <table class="data">
+            <caption class="sr-only">Крупные файлы выбранного каталога</caption>
+            <thead>
+              <tr>
+                <th scope="col">Имя</th>
+                <th scope="col">Полный путь</th>
+                <th scope="col">Размер</th>
+                <th scope="col">Изменён (Иркутск)</th>
+              </tr>
+            </thead>
+            <tbody id="files-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="inode-title">
+        <h2 id="inode-title">Inode</h2>
+        <p class="hint">Команда на сервере фиксированная: df -i, без оболочки. Если ОС не отдаёт понятную таблицу, здесь будет уведомление, а не нули.</p>
+        <div id="inode-panel"></div>
+      </section>
+
+      <section class="panel" aria-labelledby="error-title">
+        <h2 id="error-title">Обнаружение ошибок</h2>
+        <article class="enospc">
+          <p class="kicker">Код ошибки записи</p>
+          <h3 id="enospc-title">ENOSPC: No space left on device</h3>
+          <p id="enospc-description">На устройстве недостаточно свободного пространства для записи данных. Это может препятствовать загрузке документов и нормальной работе приложения</p>
+          <p id="enospc-note" class="hint">ENOSPC не всегда вызван заполнением диска по байтам. Та же ошибка возникает, когда заканчиваются inode и когда исчерпана квота пользователя или группы, даже если по байтам место ещё есть.</p>
+        </article>
+        <div id="causes" class="cause-grid">
+          <p class="hint">Загрузка сопоставления…</p>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="recs-title">
+        <h2 id="recs-title">Рекомендации</h2>
+        <ol id="recommendations" class="recs"></ol>
+        <p id="safety" class="safety">Перед удалением или перемещением любых данных необходимо проверить их назначение, наличие резервных копий и получить согласование ответственного специалиста</p>
+      </section>
+
+      <section class="panel" aria-labelledby="history-title">
+        <div class="panel-head">
+          <div>
+            <h2 id="history-title">История диагностики</h2>
+            <p class="hint">Запись появляется после «Проверить сейчас»: по строке на каждый успешно прочитанный раздел, источник — реальные измерения. Очистка удаляет только эти строки SQLite.</p>
+          </div>
+          <button type="button" id="clear-history" class="btn btn-ghost">Очистить историю</button>
+        </div>
+        <div class="table-wrap">
+          <table class="data">
+            <caption class="sr-only">Сохранённые проверки разделов</caption>
+            <thead>
+              <tr>
+                <th scope="col">Дата и время (Иркутск)</th>
+                <th scope="col">Имя диска</th>
+                <th scope="col">Общий объём</th>
+                <th scope="col">Свободно</th>
+                <th scope="col">Процент</th>
+                <th scope="col">Состояние</th>
+                <th scope="col">Источник</th>
+              </tr>
+            </thead>
+            <tbody id="history-body"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <p>Только диагностика. DiskGuard не удаляет, не перемещает и не очищает файлы на диске.</p>
+    </footer>
+  </div>
+  <noscript>
+    <p class="noscript">Для панели нужен JavaScript: он запрашивает локальный API и не изменяет файлы.</p>
+  </noscript>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
