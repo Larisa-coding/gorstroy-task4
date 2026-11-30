@@ -69,6 +69,12 @@ body::before {
 
 .subtitle { margin: 2px 0 0; color: var(--muted); }
 
+.server-proof {
+  margin: 10px 0 0;
+  color: var(--ink);
+  font-size: 0.95rem;
+}
+
 .top-actions { text-align: right; }
 
 .company {

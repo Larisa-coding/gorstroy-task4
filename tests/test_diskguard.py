@@ -347,6 +347,11 @@ class ApiTests(unittest.TestCase):
         self.assertIn("Мониторинг и диагностика дискового пространства", html)
         self.assertIn("Состояние дисковой системы", html)
         self.assertIn("Проверить сейчас", html)
+        self.assertIn('id="server-proof"', html)
+        self.assertIn("no-store", page.headers.get("Cache-Control", ""))
+        self.assertTrue(
+            "реальные измерения" in html or "не отдал измерение" in html
+        )
         self.assertIn("Демонстрационные данные", html)
         self.assertIn("История диагностики", html)
         self.assertIn(SAFETY_NOTICE, html)

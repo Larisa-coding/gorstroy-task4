@@ -292,10 +292,24 @@ const renderDiagnosis = (diagnosis) => {
   }
 };
 
+const renderProof = (disk) => {
+  const node = document.getElementById("server-proof");
+  if (!node || !disk || !disk.summary) return;
+  const part = (disk.partitions || []).find((row) => row.included_in_summary) || null;
+  const device = part && part.device ? ` на ${part.device}` : "";
+  const mount = part && part.mountpoint ? ` (${part.mountpoint})` : "";
+  const when = disk.checked_at ? `${formatTime(disk.checked_at)} (Иркутск)` : "только что";
+  const source = disk.demo
+    ? "демонстрационные данные, диск и история не подменяются"
+    : "реальные измерения, не статика";
+  node.textContent = `Сервер ответил ${when}. Источник: ${source}. Заполнение ${formatPercent(disk.summary.percent)}${device}${mount}.`;
+};
+
 const renderDisks = (disk) => {
   const pill = document.getElementById("demo-pill");
   if (disk.demo) pill.hidden = false;
   else pill.hidden = true;
+  renderProof(disk);
   renderLegend(disk.thresholds);
   renderAlerts(disk);
   renderCards(disk.summary);
@@ -305,6 +319,15 @@ const renderDisks = (disk) => {
 };
 
 const renderInodes = (data) => {
+  const proof = document.getElementById("server-inode");
+  if (proof) {
+    if (data.supported && data.entries && data.entries.length && !data.demo) {
+      const entry = data.entries[0];
+      proof.textContent = `Inode ${entry.filesystem || "—"} ${entry.mountpoint || ""}: ${formatPercent(entry.percent)} (df -i).`;
+    } else if (data.demo) {
+      proof.textContent = "Inode на экране — демонстрационные. Команда df -i диск не меняет.";
+    }
+  }
   const mount = document.getElementById("inode-panel");
   mount.replaceChildren();
   if (data.demo && data.banner) {

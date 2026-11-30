@@ -47,6 +47,18 @@
           <div>
             <h1 id="state-title">Состояние дисковой системы</h1>
             <p class="hint">Сводка читается с сервера. Открытие страницы историю не записывает.</p>
+            <p id="server-proof" class="server-proof">
+              {%- if server_proof -%}
+              Сервер ответил {{ server_proof.checked_at }} UTC. Источник: реальные измерения, не статика. Заполнение {{ server_proof.percent }}%{%- if server_proof.device %} на {{ server_proof.device }}{% if server_proof.mountpoint %} ({{ server_proof.mountpoint }}){% endif %}{% endif %}.
+              {%- else -%}
+              Сервер не отдал измерение диска.
+              {%- endif -%}
+            </p>
+            <p id="server-inode" class="server-proof">
+              {%- if server_proof and server_proof.inode -%}
+              Inode {{ server_proof.inode.filesystem }} {{ server_proof.inode.mountpoint }}: {{ server_proof.inode.percent }}% (df -i).
+              {%- endif -%}
+            </p>
           </div>
           <div class="head-actions">
             <span id="demo-pill" class="pill is-demo" hidden>Демонстрационные данные</span>
