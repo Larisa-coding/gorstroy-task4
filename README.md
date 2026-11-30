@@ -1,5 +1,27 @@
 # DiskGuard
 
+## Запуск
+
+Windows:
+
+```bat
+py -3 -m venv venv
+venv\Scripts\activate
+pip install -r requirements.txt
+python app.py
+```
+
+macOS и Linux:
+
+```bash
+python3 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+python app.py
+```
+
+Откройте http://127.0.0.1:5000
+
 Локальный модуль мониторинга дискового пространства для компании «Горстрой». Это не портал, не CRM и не таск-трекер: страница показывает разделы, inode, крупные файлы в выбранном каталоге и историю проверок.
 
 Локально, без переменной `PORT`, сервер слушает только `127.0.0.1:5000`. Если хостинг задаёт `PORT` (так делает Layero), процесс слушает `0.0.0.0` и этот порт. Платные API не вызываются.
